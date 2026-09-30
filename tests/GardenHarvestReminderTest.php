@@ -21,7 +21,7 @@ use Zenstruck\Foundry\Test\Factories;
  * suivi ne bouge pas.
  *
  * ⚠️ C'EST TOUT L'OBJET DE CES TESTS, et la seule chose qu'ils gardent vraiment : écarter
- * n'est pas récolter (demande client du 2026-09-05). On échelonne une récolte — une carte
+ * n'est pas récolter. On échelonne une récolte — une carte
  * porte souvent plusieurs pieds de salade, coupés au fil des semaines. Confondre les deux
  * gestes clôturerait le cycle au premier pied : plus de conseil du jour, plus d'arrosage,
  * et la carte annoncerait « Place libre » sur une culture qui pousse encore.
@@ -201,7 +201,7 @@ final class GardenHarvestReminderTest extends WebTestCase
         $em = self::getContainer()->get(EntityManagerInterface::class);
         $em->persist($entry);
         $em->flush();
-        // La lecture du potager est mémoïsée (C2) : sans cet oubli, la page relirait l'état
+        // La lecture du potager est mémoïsée : sans cet oubli, la page relirait l'état
         // d'avant l'écriture qu'on vient de faire pour le test.
         self::getContainer()->get(GardenEntryRepository::class)->forgetOwner();
 

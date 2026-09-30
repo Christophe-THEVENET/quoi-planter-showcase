@@ -1,6 +1,7 @@
 # Base de dev — tout est conteneurisé (parité avec la prod).
+# Extrait : les Dockerfile et configs (`docker/`) ne sont pas publiés, il ne se lance pas tel quel.
 # Ports HÔTE paramétrés via .env (défauts décalés pour ne pas collisionner
-# avec Boulio / GreenGoodies). Les ports INTERNES restent standard.
+# avec d'autres projets). Les ports INTERNES restent standard.
 services:
   php:
     build:
@@ -94,7 +95,7 @@ services:
     networks:
       - quoiplanter
 
-  # NB : Mercure retiré (audit 2026-07-02, AUD-9) — aucun usage dans le code.
+  # NB : Mercure retiré (audit interne) — aucun usage dans le code.
   # À réintroduire seulement si la v2 mobile (temps réel) en a besoin.
 
   # --- Open-Meteo auto-hébergé (actif en dev depuis 2026-08-04) ---
@@ -112,7 +113,7 @@ services:
     networks:
       - quoiplanter
 
-  # --- Activé au Lot 7 : worker (alertes cron + pré-génération reco Batch) ---
+  # --- À activer : worker (alertes cron + pré-génération reco Batch) ---
   # worker:
   #   build: { context: ./docker/php, dockerfile: Dockerfile }
   #   command: php bin/console messenger:consume scheduler_default async -v

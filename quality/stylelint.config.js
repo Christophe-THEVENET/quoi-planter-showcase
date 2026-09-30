@@ -195,9 +195,6 @@ export default {
                 'backend/assets/styles/layout/_footer.scss',
                 'backend/assets/styles/layout/_header.scss',
                 'backend/assets/styles/layout/_mobile-nav.scss',
-                'backend/assets/styles/pages/_admin-security-banners.scss',
-                'backend/assets/styles/pages/_admin-security-panel.scss',
-                'backend/assets/styles/pages/_admin-security.scss',
                 'backend/assets/styles/pages/_catalog-range-legend.scss',
                 'backend/assets/styles/pages/_catalog-range.scss',
                 'backend/assets/styles/pages/_catalog.scss',
@@ -246,7 +243,7 @@ export default {
         },
         {
             // Le back-office est compilé à part et pilote les variables de
-            // Bootstrap/EasyAdmin, dont les noms et les formats ne sont pas les
+            // la librairie du back-office, dont les noms et les formats ne sont pas les
             // nôtres. Il LIT les mêmes jetons (cf. admin/_tokens.scss) — c'est ce
             // qui compte ; le reste est de l'interopérabilité.
             files: ['backend/assets/styles/admin.scss', 'backend/assets/styles/admin/**/*.scss'],

@@ -83,7 +83,7 @@ final readonly class GardenEntryResponse
         public ?string $notes,
         /**
          * Variétés de la plante ({ slug, name }) — permet de PRÉCISER la variété après
-         * coup depuis la card (T3 Lot 10). Vide si la plante n'en a pas.
+         * coup depuis la card. Vide si la plante n'en a pas.
          *
          * @var list<array{slug: string, name: string}>
          */
@@ -145,7 +145,7 @@ final readonly class GardenEntryResponse
             plantName: (string) $plant?->getName(),
             varietyName: $entry->getVariety()?->getName() ?? $entry->getCustomVariety(),
             varietySlug: $entry->getVariety()?->getSlug(),
-            // Photo principale publiée (Lot 9 T4) si elle existe, sinon placeholder partagé.
+            // Photo principale publiée si elle existe, sinon placeholder partagé.
             // En VIGNETTE quand nous l'hébergeons : c'est la même image que le bandeau de la
             // fiche, au format d'une card — servir le 1600 px ici annulerait le bénéfice du
             // traitement au téléversement.

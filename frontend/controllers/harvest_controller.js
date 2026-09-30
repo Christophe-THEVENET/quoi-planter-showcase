@@ -4,7 +4,7 @@ import { api } from '../lib/http.js';
 /*
  * « QUE RÉCOLTER MAINTENANT ? » — écarter un rappel.
  *
- * ⚠️ ÉCARTER N'EST PAS RÉCOLTER (demande client du 2026-09-05). La croix d'une pilule
+ * ⚠️ ÉCARTER N'EST PAS RÉCOLTER. La croix d'une pilule
  * retire le RAPPEL, pas la culture : le suivi reste en cours, avec son conseil du jour, son
  * arrosage et ses jalons. On échelonne une récolte — une carte porte souvent plusieurs
  * pieds de salade, coupés au fil des semaines —, et « j'ai récolté » clôturerait le cycle

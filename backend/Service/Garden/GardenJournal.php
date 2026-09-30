@@ -40,8 +40,8 @@ final class GardenJournal
      */
     public function entriesOf(User $user, ?int $year = null): array
     {
-        // Cultures hors forfait gratuit (ex-premium qui a résilié, ou 3ᵉ culture d'un
-        // gratuit) : exposées avec `readOnly: true` → la carte est grisée. Rien n'est masqué
+        // Cultures hors forfait gratuit (ex-premium qui a résilié, ou culture au-delà
+        // du plafond d'un gratuit) : exposées avec `readOnly: true` → la carte est grisée. Rien n'est masqué
         // ni supprimé, et repasser premium les rouvre toutes sans autre opération.
         $locked = $this->allowance->lockedEntryIds($user);
 

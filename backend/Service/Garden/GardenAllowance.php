@@ -10,10 +10,10 @@ use App\Repository\GardenEntryRepository;
  * Quelles cultures un membre a-t-il encore le droit de PILOTER ?
  *
  * Le plafond du potager gratuit n'était vérifié qu'à la création : un membre qui résiliait
- * son premium gardait indéfiniment ses 20 cultures pleinement actives, seule la 21ᵉ étant
- * refusée. Résilier ne coûtait donc rien.
+ * son premium gardait indéfiniment toutes ses cultures pleinement actives, seules les
+ * nouvelles étant refusées. Résilier ne coûtait donc rien.
  *
- * Règles retenues (validées client) :
+ * Règles retenues (validées) :
  *
  * - **On ne supprime JAMAIS.** Une résiliation fait perdre l'ACCÈS, pas les données. C'est
  *   ce qui rend le retour au premium gratuit : il n'y a rien à restaurer, tout est là.

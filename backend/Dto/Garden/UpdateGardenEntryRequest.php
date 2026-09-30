@@ -45,11 +45,11 @@ final readonly class UpdateGardenEntryRequest
         #[Assert\Length(max: 2000)]
         public ?string $notes = null,
 
-        /** Variété précisée après coup (T3 Lot 10) — doit appartenir à la plante du suivi. */
+        /** Variété précisée après coup — doit appartenir à la plante du suivi. */
         #[Assert\Length(max: 120)]
         public ?string $varietySlug = null,
 
-        /** Variété saisie à la main quand elle n'est pas dans les fiches (retouche Lot 10). */
+        /** Variété saisie à la main quand elle n'est pas dans les fiches. */
         #[Assert\Length(min: 2, max: 80, minMessage: 'Variété trop courte (2 caractères minimum).', maxMessage: 'Variété trop longue (80 caractères maximum).')]
         public ?string $customVariety = null,
 

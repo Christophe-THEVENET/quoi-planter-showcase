@@ -1,6 +1,6 @@
-# CI bloquante — Lot 0.
+# CI bloquante.
 # Back (PHPUnit) doit être vert avant merge. Front Twig (Stimulus/Turbo) servi par Symfony,
-# pas de build séparé (SPA React retiré en H4).
+# pas de build séparé (SPA React retiré).
 # Coolify déploie ensuite sur push `main` (webhook configuré côté dashboard VPS).
 # Tous les services externes (Gemini, Open-Meteo, Vigilance, VigiEau, Stripe)
 # sont mockés dans les tests : aucun appel réseau réel ici.
@@ -183,9 +183,7 @@ jobs:
         run: vendor/bin/phpstan analyse --no-progress
 
       # Les avis de sécurité des dépendances. Mis en place le 2026-08-28, après avoir
-      # trouvé sept avis dormants — dont un contournement d'`access_control` sur le
-      # back-office (EasyAdmin < 5.5.1) et six dénis de service sur `league/commonmark`,
-      # qui rend les fiches culture. Les deux correctifs tenaient dans les contraintes
-      # déjà déclarées : personne ne les avait vus parce que rien ne regardait.
+      # trouvé sept avis dormants dans les dépendances. Les correctifs tenaient dans les
+      # contraintes déjà déclarées : personne ne les avait vus parce que rien ne regardait.
       - name: Avis de sécurité des dépendances
         run: composer audit

@@ -20,7 +20,7 @@ use Symfony\Component\Routing\Attribute\Route;
  * LES MORCEAUX DE « MON POTAGER », re-rendus par le serveur après une écriture.
  *
  * ⚠️ POURQUOI CES ROUTES NE SONT PAS DANS L'API. `/api/potager…` rend du JSON et le rendra
- * toujours : c'est un contrat, et le mobile de la v2 tape la même (cf. CLAUDE.md). Un
+ * toujours : c'est un contrat, et le mobile de la v2 tape la même. Un
  * fragment de HTML n'y a pas sa place. Ces routes-ci appartiennent au WEB — elles servent
  * exactement les gabarits que la page a déjà rendus, à la demande du contrôleur Stimulus qui
  * remplace un bout de DOM.
@@ -29,9 +29,9 @@ use Symfony\Component\Routing\Attribute\Route;
  * revient donc du même endroit qu'au premier rendu, avec le même échappement — c'est tout
  * l'objet du lot : une carte de culture ne s'écrit plus qu'à un seul endroit.
  *
- * Accès : le JWT en cookie, lu hors firewall par `CurrentWebUser` (comme la page). Chaque
- * fragment est SCOPÉ AU PROPRIÉTAIRE — une culture d'un autre membre est traitée comme
- * inexistante (404), pour ne rien divulguer.
+ * Accès : réservé au membre connecté, comme la page. Chaque fragment est SCOPÉ AU
+ * PROPRIÉTAIRE — une culture d'un autre membre est traitée comme inexistante (404), pour
+ * ne rien divulguer.
  */
 #[Route('/mon-potager/fragment')]
 final class GardenFragmentController extends AbstractController

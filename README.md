@@ -122,7 +122,7 @@ backend/
 frontend/                                   Contrôleur Stimulus + gabarit Twig
 tests/                                      Tests fonctionnels + le contrat de routes épinglé
 quality/                                    CI, stylelint, les deux scripts de vérification
-devops/                                     L'environnement de développement
+devops/                                     L'environnement de développement (extrait)
 docs/                                       Architecture et garde-fous, en détail
 ```
 
@@ -173,6 +173,7 @@ communautaire dédiée à la pétanque (Symfony 7.4 + React 19, Mercure, déploy
 
 **Christophe Thevenet** — développeur full-stack freelance
 Symfony · React / TypeScript · PostgreSQL · Docker
+GitHub : [Christophe-THEVENET](https://github.com/Christophe-THEVENET)
 
 ---
 

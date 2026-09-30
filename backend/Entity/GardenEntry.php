@@ -32,13 +32,13 @@ class GardenEntry
     #[ORM\JoinColumn(nullable: false)]
     private ?Plant $plant = null;
 
-    /** Variété choisie (optionnelle, Lot 9 T2) ; survit à la suppression de la variété (SET NULL). */
+    /** Variété choisie (optionnelle) ; survit à la suppression de la variété (SET NULL). */
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
     private ?PlantVariety $variety = null;
 
     /**
-     * Variété saisie À LA MAIN quand elle n'existe pas dans les fiches (retouche Lot 10) :
+     * Variété saisie À LA MAIN quand elle n'existe pas dans les fiches :
      * simple libellé d'affichage, exclusif de `variety` (les deux ne coexistent jamais).
      */
     #[ORM\Column(length: 80, nullable: true)]
