@@ -21,21 +21,26 @@ Griser un bouton sans refuser la requête serait cosmétique : il suffirait de l
 
 ---
 
-## 2. Le SPA React, retiré
+## 2. Twig + Symfony UX plutôt qu'un SPA
 
-**Point de départ.** Un SPA Vite + React séparé, plus des pages Twig publiques pour le
-référencement.
+**Décision.** Tout le front web passe par Twig + Symfony UX (Turbo, Stimulus, Live
+Components), sur la même origine que l'API.
 
-**Le problème, mesuré.** Les deux fronts ne pouvaient pas partager le même en-tête sans dérive
-visuelle ni fuite de cascade CSS. Chaque évolution de charte devait être faite deux fois, et
-la seconde était toujours en retard sur la première.
+**Pourquoi ici.** Le produit vit du référencement : une centaine de fiches de culture qui
+doivent être lues par un moteur, et un parcours public sans friction. Le rendu serveur y est
+un avantage direct.
 
-**Décision.** Retrait complet du SPA. Tout passe par Twig + Symfony UX (Turbo, Stimulus, Live
-Components).
+**Ce que ça refuse.** Un SPA séparé coexistant avec des pages publiques Twig. Les deux ne
+peuvent pas partager le même en-tête sans dérive visuelle ni fuite de cascade CSS : chaque
+évolution de charte est faite deux fois, et la seconde est toujours en retard.
 
-**Ce que ça rend.** Un seul rendu, une seule cascade, le référencement du rendu serveur, et
-une navigation sans rechargement complet quand même. Ce que ça coûte : les interactions riches
-s'écrivent en Stimulus, pas en React — c'est plus verbeux sur les écrans très dynamiques.
+**Ce que ça coûte.** Les interactions riches s'écrivent en Stimulus, pas en React — plus
+verbeux sur les écrans très dynamiques. C'est le prix payé, en connaissance de cause.
+
+**Comment on l'a su.** Pas sur le papier : le projet a d'abord tourné avec un SPA Vite +
+React, et c'est à l'usage que la double cascade s'est révélée intenable. Le retrait a demandé
+une migration en quatre étapes. Retirer du code qui fonctionne parce qu'il coûtera plus cher
+plus tard est un arbitrage que je revendique.
 
 **Règle qui en découle.** *Tout JS qui touche un template passe par un contrôleur Stimulus.*
 Pas de `<script>` ad hoc. Une seule exception, documentée à l'endroit où elle est écrite : la

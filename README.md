@@ -7,6 +7,10 @@
 
 <br>
 
+🌐 **[quoiplanter.fr](https://quoiplanter.fr)** — déployé en production
+
+<br>
+
 ![PHP](https://img.shields.io/badge/PHP_8.3-777BB4?style=flat&logo=PHP&logoColor=white)
 ![Symfony](https://img.shields.io/badge/Symfony_7.4_LTS-000000?style=flat&logo=Symfony&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL_16-4169E1?style=flat&logo=PostgreSQL&logoColor=white)
@@ -36,8 +40,7 @@ premium.
 **Chiffres du catalogue** : 111 espèces et 124 variétés, fiches rédigées à la main,
 rattachées à des zones climatiques et à des fenêtres de culture.
 
-**État** : développement avancé, suite de tests verte, première mise en production en cours
-de préparation.
+**Suite de tests** : 1 316 tests, 4 506 assertions, vertes.
 
 ---
 
@@ -49,16 +52,33 @@ Backend Symfony servant une **API JSON** et un **front web Twig same-origin** (S
 Turbo + Stimulus + Live Components). Une application mobile React Native est prévue en v2
 **sur la même API** — c'est elle qui a dicté le découpage.
 
-### 🔴 Le SPA React a été retiré en cours de route
+### Twig + Symfony UX plutôt qu'un SPA — et pourquoi ici
 
-Le projet a commencé avec un SPA Vite + React séparé. Il a été **supprimé** au profit de Twig
-+ Symfony UX. La raison est concrète, pas idéologique : un SPA sur son origine et des pages
-Twig ne pouvaient pas partager le même header sans dérive visuelle ni fuite de cascade CSS.
-Deux fronts, deux vérités, un seul designer.
+Le produit vit du **référencement** : cent fiches de culture qui doivent être lues par un
+moteur de recherche, et un parcours public sans friction. Le rendu serveur y est un avantage
+direct, pas un compromis.
 
-Ce que ça a coûté : une migration en quatre étapes. Ce que ça a rendu : un seul rendu, une
-seule cascade, une navigation sans rechargement quand même (Turbo), et le référencement qui
-va avec le rendu serveur.
+Le point qui a tranché : un SPA séparé et des pages publiques Twig ne peuvent pas partager
+le même en-tête sans dérive visuelle ni fuite de cascade CSS. Deux fronts, deux vérités, et
+chaque évolution de charte faite deux fois — la seconde toujours en retard.
+
+Turbo rend la navigation sans rechargement, Stimulus les interactions, Live Components les
+écrans réactifs. On garde le confort d'un SPA sans en payer la double maintenance.
+
+> Ce n'est pas une position de principe contre React : mon autre vitrine,
+> **[boulio-showcase](https://github.com/Christophe-THEVENET/boulio-showcase)**, est un
+> React 19 + TypeScript assumé. Le bon outil dépend du produit — là-bas un fil temps réel,
+> ici un catalogue à référencer.
+
+### 🔴 Ce que ça a coûté : le SPA a été bâti, puis retiré
+
+La décision ci-dessus n'a pas été prise sur le papier. Le projet a d'abord tourné avec un SPA
+Vite + React, et c'est **à l'usage** que la double cascade s'est révélée intenable. Le retrait
+a demandé une migration en quatre étapes.
+
+Je l'écris parce que c'est le genre d'arbitrage que je revendique : **retirer du code qui
+fonctionne parce qu'il coûtera plus cher plus tard**. Beaucoup de gens ajoutent ; peu
+retranchent.
 
 ### Déterministe d'abord, l'IA ne fait que la mise en forme
 
@@ -76,13 +96,20 @@ Cette règle a une conséquence assumée : le diagnostic de maladie par photo, t
 portée, a été **écarté**. Produire un fait horticole par IA sur une décision qui engage la
 récolte de quelqu'un, sans filet déterministe, sort du contrat.
 
-### Un contrôleur de 1 066 lignes découpé en cinq façades
+### Un contrat d'API que le code ne peut pas casser en silence
 
-`GardenController` portait 17 routes et 15 dépendances. Il a été scindé en cinq contrôleurs
-par domaine — les cultures, l'état du jour, le journal des gestes, le chat, les photos —
-**sans qu'aucune route ne change** : elles sont au contrat d'API et le mobile de la v2 vise
-la même. Un test dédié (`GardenRouteContractTest`, inclus ici) épingle la liste complète :
-un ajout la fait échouer autant qu'un retrait.
+Le domaine potager est servi par cinq contrôleurs découpés par responsabilité — les cultures,
+l'état du jour, le journal des gestes, le chat, les photos. Le découpage est **interne** : les
+routes, elles, sont un contrat, et le mobile de la v2 vise exactement les mêmes.
+
+C'est le rôle de `GardenRouteContractTest` (inclus ici) : il porte la liste **exhaustive** —
+nom, chemin, méthodes — et **un ajout la fait échouer autant qu'un retrait**. Ajouter une
+route à une API que va consommer un client natif est une décision : elle se prend en
+connaissance de cause et se relit dans un diff. Un second test vérifie que toute route servie
+figure au document de contrat que lira le développeur mobile.
+
+Les deux ont déjà fait échouer la suite le jour où une route avait été ajoutée sans mettre le
+contrat à jour. C'est exactement leur travail.
 
 ---
 
@@ -108,12 +135,43 @@ et la CI doit être verte. **28 pull requests fusionnées** à ce jour.
 | **Styles** (~20 s) | stylelint + 2 scripts maison | Il tombe le premier quand c'est une dérive de style, avant les 40 s de PHPUnit |
 | **Back** | PHPUnit + PHPStan niveau 6 + `composer audit` | La suite métier, l'analyse statique, les avis de sécurité des dépendances |
 
-**1 316 tests, 4 506 assertions**, tous services externes bouchonnés (Gemini, Open-Meteo,
-Vigilance, VigiEau, Stripe) : aucun appel réseau en CI.
+### Le back — ce qui doit être vert
 
-### Trois vérifications mécaniques écrites pour ce projet
+**PHPUnit — 1 316 tests, 4 506 assertions, 149 fichiers.** La répartition dit où va l'effort :
+**58 fichiers sur les services** (la logique métier) et **47 sur les contrôleurs** (le
+comportement réel des endpoints et des pages), le reste sur les entités, commandes,
+repositories, listeners et extensions Twig.
 
-**1. Le design system — [`quality/stylelint.config.js`](quality/stylelint.config.js)**
+| Outil | Rôle |
+|---|---|
+| `ApiTestCase` (API Platform) | Tests d'API sur les endpoints réels |
+| `WebTestCase` | Pages Twig : garde d'accès, rendu, drapeaux exposés aux contrôleurs Stimulus |
+| **DAMA DoctrineTestBundle** | Chaque test dans une transaction annulée : base propre, sans rejouer le schéma |
+| **Foundry** | Fabriques d'entités lisibles, sans fixtures figées |
+
+**Tous les services externes sont bouchonnés** — Gemini, Open-Meteo, Vigilance Météo-France,
+VigiEau, Stripe. **Aucun appel réseau en CI** : une suite qui dépend d'un tiers n'est pas une
+suite, c'est un pari.
+
+Deux règles de travail, pas négociables :
+
+> Un lot n'est « fait » que si sa suite est **verte**. Les tests s'écrivent **dans** le lot,
+> jamais après.
+
+> Couverture prioritaire et **exhaustive** sur le moteur déterministe et la matrice de règles
+> météo, en tests table-driven. C'est là que se joue la justesse du produit.
+
+**PHPStan niveau 6**, bloquant, avec les extensions Doctrine, Symfony et PHPUnit. Une
+**baseline de 149 entrées** gèle l'existant — pour l'essentiel des types de colonnes Doctrine
+et des valeurs d'itérables non typées. C'est un **inventaire**, pas une permission : elle se
+réécrit explicitement, et son diff doit se relire, pas se subir.
+
+**`composer audit`** à chaque exécution : les avis de sécurité des dépendances installées font
+échouer la CI, pas une note de bas de page dans un rapport que personne n'ouvre.
+
+### Le front — trois vérifications écrites pour ce projet
+
+**Le design system — [`quality/stylelint.config.js`](quality/stylelint.config.js)**
 
 Couleurs hors jetons, rayons hors des cinq crans, seuils responsive écrits à la main,
 espacements impairs, demi-pixels, polices redéclarées dans une feuille de page. Au relevé qui
@@ -126,7 +184,7 @@ la règle au moment où elle a été posée sont listées, avec leur motif. La l
 se vider, et rien ne peut s'y ajouter par mégarde — un fichier neuf n'y est pas, donc la
 règle mord.
 
-**2. Les jetons référencés — [`quality/scripts/check-design-tokens.mjs`](quality/scripts/check-design-tokens.mjs)**
+**Les jetons référencés — [`quality/scripts/check-design-tokens.mjs`](quality/scripts/check-design-tokens.mjs)**
 
 Un `var(--qp-inexistant, #fff)` est du CSS parfaitement valide : le navigateur affiche le
 repli sans rien dire, et ni Sass ni stylelint ne le signalent. Le script relève **cinq jetons
@@ -134,7 +192,7 @@ référencés à trente endroits qui n'étaient déclarés nulle part**, dont ce
 templates Twig que stylelint ne lit pas. Il vérifie aussi qu'aucun repli n'est *mort* — un
 repli qui ne sert jamais dérive sans que personne ne le voie.
 
-**3. Le plafond de lignes — [`quality/scripts/check-file-size.mjs`](quality/scripts/check-file-size.mjs)**
+**Le plafond de lignes — [`quality/scripts/check-file-size.mjs`](quality/scripts/check-file-size.mjs)**
 
 La règle « ~150 lignes par partiel, jamais de feuille fourre-tout » était appliquée
 sérieusement… quand on y pensait. Au relevé : **32 partiels sur 87 avaient repassé les 150
@@ -216,22 +274,33 @@ Sentry · Docker, Coolify, VPS Hetzner.
 
 ## Méthode de travail
 
-Projet mené **en solo**, en développement assisté par IA (Claude / Claude Code d'Anthropic).
+**Conçu, arbitré et recetté en solo. Développement assisté par IA** (Claude / Claude Code
+d'Anthropic).
 
-Mon rôle : la conception et les arbitrages. J'ai défini le produit et son modèle économique,
-tranché l'architecture — API-first, retrait du SPA React, découpage en façades, frontière
-entre le déterministe et l'IA —, établi et validé la recette du moteur de recommandation et
-la matrice de règles météo, arrêté la charte graphique et le design system, et fait la recette
-fonctionnelle écran par écran.
+**Deux mois de développement**, seul, avec un **abonnement Claude Pro** — le premier palier.
+Pas d'équipe, pas d'outillage coûteux, pas de sous-traitance.
 
-Cette dernière partie est celle qui se voit le moins et qui compte le plus : une grande
-partie des corrections de ce projet part d'un défaut que j'ai constaté à l'écran et
-caractérisé — un jambage de titre rogné par un `overflow`, un décalage de cinq pixels sur
-l'accueil, une barre de recherche qui venait coller le bloc au-dessus d'elle. Le code les
-corrige ; encore faut-il les voir, et savoir dire pourquoi c'est faux.
+Mon rôle est celui de la conception et des arbitrages :
 
-C'est le mode de travail qui m'a permis de sortir seul, en quelques mois, une application de
-cette taille avec une suite de tests verte, une architecture documentée et des garde-fous qui
+- **Le produit** — le périmètre, le modèle économique, la frontière du gratuit et du premium.
+- **L'architecture** — API-first pour préparer le mobile, Twig plutôt qu'un SPA, le découpage
+  du domaine potager, et la décision qui tient tout le reste : **l'IA ne produit jamais un
+  fait horticole**.
+- **Le moteur** — j'ai établi et validé la recette de la recommandation et de la matrice de
+  règles météo. C'est le cœur du produit, et c'est du métier avant d'être du code : savoir
+  qu'éclaircir un semis ne décale pas la récolte alors que le repiquer si, ça ne se déduit
+  d'aucune documentation technique.
+- **Le design** — la charte, l'échelle typographique, les rôles, et les règles que
+  l'outillage de `quality/` fait maintenant respecter à ma place.
+- **La recette fonctionnelle**, écran par écran, à chaque livraison.
+
+Cette dernière ligne est celle qui se voit le moins et qui compte le plus. Une part
+importante des corrections de ce projet part d'un défaut que j'ai constaté à l'écran, isolé
+et caractérisé avant qu'il soit corrigé. Le code répare ; encore faut-il voir, et savoir dire
+pourquoi c'est faux.
+
+C'est ce mode de travail qui permet de sortir seul, en deux mois, une application de cette
+taille avec une suite de tests verte, une architecture documentée et des garde-fous qui
 tiennent sans moi.
 
 ---
