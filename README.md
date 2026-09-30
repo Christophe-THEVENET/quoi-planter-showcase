@@ -70,16 +70,6 @@ Turbo rend la navigation sans rechargement, Stimulus les interactions, Live Comp
 > React 19 + TypeScript assumé. Le bon outil dépend du produit — là-bas un fil temps réel,
 > ici un catalogue à référencer.
 
-### 🔴 Ce que ça a coûté : le SPA a été bâti, puis retiré
-
-La décision ci-dessus n'a pas été prise sur le papier. Le projet a d'abord tourné avec un SPA
-Vite + React, et c'est **à l'usage** que la double cascade s'est révélée intenable. Le retrait
-a demandé une migration en quatre étapes.
-
-Je l'écris parce que c'est le genre d'arbitrage que je revendique : **retirer du code qui
-fonctionne parce qu'il coûtera plus cher plus tard**. Beaucoup de gens ajoutent ; peu
-retranchent.
-
 ### Déterministe d'abord, l'IA ne fait que la mise en forme
 
 C'est **l'invariant central du produit** :
