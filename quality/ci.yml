@@ -1,0 +1,191 @@
+# CI bloquante — Lot 0.
+# Back (PHPUnit) doit être vert avant merge. Front Twig (Stimulus/Turbo) servi par Symfony,
+# pas de build séparé (SPA React retiré en H4).
+# Coolify déploie ensuite sur push `main` (webhook configuré côté dashboard VPS).
+# Tous les services externes (Gemini, Open-Meteo, Vigilance, VigiEau, Stripe)
+# sont mockés dans les tests : aucun appel réseau réel ici.
+name: CI
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main, dev]
+
+# Une seule exécution par ref : un nouveau push annule la précédente.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Le design system, vérifié. Ces règles existaient déjà en prose dans les
+  # commentaires des rôles ; rien ne les appliquait, et il restait 146 couleurs en
+  # dur, ~30 rayons hors échelle et 9 seuils responsive écrits à la main. Job
+  # séparé et rapide (~20s) : il tombe avant PHPUnit quand c'est une dérive de style.
+  styles:
+    name: Styles — design system
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Couleurs, rayons, polices, seuils, espacements, doublons de sélecteur.
+      - name: stylelint
+        run: npm run lint:css
+
+      # Les `var(--qp-…)` qui ne pointent nulle part — y compris dans les TEMPLATES,
+      # que stylelint ne lit pas. Le navigateur affiche alors le repli sans rien dire.
+      - name: Jetons référencés
+        run: npm run lint:tokens
+
+      # Le plafond de lignes par type de fichier. La règle « ~150 lignes max » est
+      # écrite depuis le début et a été appliquée quatre fois ; rien ne la vérifiait,
+      # et 32 partiels sur 87 l'avaient repassée au relevé du 2026-08-28.
+      - name: Taille des fichiers
+        run: npm run lint:size
+
+  backend:
+    name: Back — PHPUnit
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: app
+          POSTGRES_DB: app
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U app -d app"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      APP_ENV: test
+      APP_SECRET: ci-only-not-a-secret
+      DATABASE_URL: "postgresql://app:app@127.0.0.1:5432/app?serverVersion=16&charset=utf8"
+      REDIS_URL: "redis://127.0.0.1:6379"
+      # Référencées par la config (routing.yaml / nelmio_cors.yaml) ; normalement
+      # définies dans le `.env` gitignoré. Valeurs neutres suffisantes pour les tests.
+      DEFAULT_URI: "http://localhost"
+      CORS_ALLOW_ORIGIN: "^https?://localhost(:[0-9]+)?$"
+      # Auth JWT (LexikJWT) : chemins des clés + passphrase. Les clés sont générées
+      # à la volée plus bas (jamais commitées). Passphrase de CI, non secrète.
+      JWT_SECRET_KEY: "%kernel.project_dir%/config/jwt/private.pem"
+      JWT_PUBLIC_KEY: "%kernel.project_dir%/config/jwt/public.pem"
+      JWT_PASSPHRASE: "ci-not-a-secret"
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: ctype, iconv, intl, pdo_pgsql, pgsql, redis, zip, gd, mbstring, bcmath, sockets
+          coverage: none
+          tools: composer:v2
+          # ⚠️ LES MÊMES LIMITES QUE LE CONTENEUR (cf. `docker/php/php.ini`), et il le faut :
+          # le plafond d'envoi de photo est celui du FORMULAIRE (10 Mo, message clair), et le
+          # test qui le vérifie envoie 11 Mo pour être refusé PAR SYMFONY. Avec les défauts de
+          # PHP (`upload_max_filesize = 2M`), c'est PHP qui jetait la requête avant : le
+          # contrôleur recevait un fichier vide et rendait 500 « Path cannot be empty » au lieu
+          # de 422. Une CI plus étroite que la production ne teste pas la production.
+          # ⚠️ PAS de `memory_limit` ici. Le conteneur le fixe à 256M pour PHP-FPM, et l'y
+          # recopier a fait exploser PHPSTAN, qui en demande davantage sur ses workers
+          # parallèles (« Allowed memory size of 268435456 bytes exhausted » — 256M tout
+          # rond). Le runner lui en donne assez par défaut : on ne lui reprend que ce qui
+          # doit vraiment être aligné, c'est-à-dire les limites d'ENVOI.
+          ini-values: upload_max_filesize=16M, post_max_size=16M
+
+      - name: Validate composer.json
+        run: composer validate --strict
+
+      - name: Cache Composer
+        uses: actions/cache@v6
+        with:
+          path: ~/.composer/cache
+          key: composer-${{ hashFiles('backend/composer.lock') }}
+          restore-keys: composer-
+
+      - name: Install dependencies
+        run: composer install --no-scripts --prefer-dist --no-interaction --no-progress
+
+      # Le runtime Symfony lit toujours `.env` au boot ; ce fichier est gitignoré
+      # (jamais commité). En CI on le crée vide : les vraies valeurs viennent du
+      # bloc `env:` ci-dessus et priment sur les fichiers dotenv (.env.test inclus).
+      - name: Create empty .env (gitignored, required by Symfony runtime)
+        run: touch .env
+
+      # `composer install --no-scripts` saute les auto-scripts, dont
+      # `importmap:install` : sans lui, les assets vendor (stimulus/turbo) manquent
+      # et tout rendu de template Twig (fiches plantes) échoue. On l'exécute donc
+      # explicitement, après le .env (la commande boote le kernel Symfony).
+      - name: Install importmap vendor assets
+        run: php bin/console importmap:install
+
+      # `base.html.twig` sert la feuille via `asset('styles/app.scss')` : le résolveur
+      # de sass-bundle attend la sortie compilée dans `var/sass/` (gitignoré, donc
+      # absent d'un checkout neuf). Sans cette étape, tout rendu de template échoue en
+      # « The file var/sass/app-*.output.css doesn't exist ». La commande télécharge le
+      # binaire Dart Sass au besoin — toujours pas de Node.
+      - name: Compile Sass
+        run: php bin/console sass:build
+
+      # Génère la paire de clés JWT (LexikJWT) requise par le firewall ; clés
+      # éphémères propres au run, jamais commitées (config/jwt/ est gitignoré).
+      - name: Generate JWT keypair
+        run: php bin/console lexik:jwt:generate-keypair --skip-if-exists
+
+      - name: Prepare test database
+        run: |
+          php bin/console doctrine:database:create --env=test --if-not-exists --no-interaction
+          if ls migrations/Version*.php >/dev/null 2>&1; then
+            php bin/console doctrine:migrations:migrate --env=test --no-interaction --allow-no-migration
+          fi
+
+      - name: Run PHPUnit
+        run: php bin/phpunit
+
+      # L'analyse statique. Le conteneur de TEST doit être compilé d'abord :
+      # l'extension Symfony y lit les doublures que `tests/` récupère du conteneur,
+      # et celui de dev ne les connaît pas.
+      #
+      # `phpstan-baseline.neon` gèle les 201 constats du jour de la mise en place
+      # (2026-08-28) : la règle vaut pour le code NEUF dès maintenant, sans attendre
+      # que les 32 500 lignes existantes soient reprises.
+      - name: Warm up the test container
+        run: php bin/console cache:warmup --env=test
+
+      - name: PHPStan
+        run: vendor/bin/phpstan analyse --no-progress
+
+      # Les avis de sécurité des dépendances. Mis en place le 2026-08-28, après avoir
+      # trouvé sept avis dormants — dont un contournement d'`access_control` sur le
+      # back-office (EasyAdmin < 5.5.1) et six dénis de service sur `league/commonmark`,
+      # qui rend les fiches culture. Les deux correctifs tenaient dans les contraintes
+      # déjà déclarées : personne ne les avait vus parce que rien ne regardait.
+      - name: Avis de sécurité des dépendances
+        run: composer audit
