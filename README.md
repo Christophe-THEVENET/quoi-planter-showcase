@@ -119,7 +119,8 @@ backend/
   Dto/Garden/                               DTO d'entrée et de sortie (jamais d'entité exposée)
   Entity/GardenEntry.php                    Le modèle du suivi de culture
   Service/Garden/                           Journal, forfait, écritures, règles de cycle
-frontend/                                   Contrôleur Stimulus + gabarit Twig
+  assets/controllers/harvest_controller.js  Le contrôleur Stimulus du rappel de récolte
+  templates/garden/_harvest.html.twig       Le gabarit Twig correspondant
 tests/                                      Tests fonctionnels + le contrat de routes épinglé
 quality/                                    CI, stylelint, les deux scripts de vérification
 devops/                                     L'environnement de développement (extrait)
