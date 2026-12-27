@@ -1,0 +1,53 @@
+@use '../abstracts' as *;
+
+$-dismiss: 28px;
+
+/* ── LES RAPPELS DE RÉCOLTE : `qp-due` ─────────────────────────────────────────────
+   « Que récolter maintenant ? » de Mon potager : une rangée de pilules, une par culture (nom,
+   date estimée, croix qui écarte le rappel). Gabarit : `garden/_harvest.html.twig`.
+   État d'une pilule : `is-leaving`, posé par `harvest_controller` le temps de son départ. */
+.qp-due {
+    @include bare-list;
+    display: flex;
+    flex-wrap: wrap;
+    gap: sp(2);
+
+    &__row {
+        display: flex;
+        align-items: center;
+        gap: sp(2);
+        width: 100%;
+        padding: sp(1) sp(1) sp(1) sp(3.5);
+        border-radius: var(--qp-r-pill);
+        background: var(--qp-surface-inset);
+        transition: opacity dur(4) $ease-out, transform dur(4) $ease-out;
+    }
+    &__row.is-leaving { opacity: 0; transform: scale(0.96); pointer-events: none; }
+    @media (prefers-reduced-motion: reduce) { &__row { transition: none; } }
+
+    &__text { display: flex; flex: 1; flex-wrap: wrap; align-items: baseline; column-gap: sp(1.5); min-width: 0; }
+    &__name { color: var(--qp-ink); font-weight: 600; overflow-wrap: anywhere; }
+    /* « 15 juil. 2026 » passe à la ligne en entier, jamais coupé. */
+    &__date { color: var(--qp-ink-4); font-size: 13px; white-space: nowrap; }
+
+    &__dismiss {
+        display: grid;
+        flex: none;
+        place-items: center;
+        width: $-dismiss;
+        height: $-dismiss;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        background: transparent;
+        color: var(--qp-ink-5);
+        transition: background-color dur(3) $ease-out, color dur(3) $ease-out;
+    }
+    /* La croix dit ce qui part avant qu'on appuie : la même teinte à la souris et au clavier. */
+    &__dismiss:hover,
+    &__dismiss:focus-visible { background: var(--qp-level-critical-wash); color: var(--qp-level-critical-ink); }
+    &__dismiss:focus-visible { @include focus-ring; }
+
+    /* Au téléphone, une pilule par ligne : la croix tombe toujours sous le pouce. Au-delà, elles se suivent. */
+    @include up(tablet) { &__row { width: auto; max-width: 100%; } }
+}

@@ -1,0 +1,20 @@
+@use 'sass:math';
+
+// ─────────────────────────────────────────────────────────────────────────────
+// L'ÉCHELLE DES ESPACEMENTS.
+//
+// Une unité et des crans multiples de l'unité, comme Tailwind : `sp(3.5)` = 14px.
+// Changer `$spacing-unit` règle tout le site d'un coup. Les crans vont par pas de
+// 0,5 (la grille de 2px d'avant) ; un autre pas est refusé à la compilation.
+//
+// Emploi : `@use '../abstracts' as *;` puis `padding: sp(3.5) sp(5);`
+// ─────────────────────────────────────────────────────────────────────────────
+
+$spacing-unit: 4px;
+
+@function sp($n) {
+    @if math.round($n * 2) != $n * 2 {
+        @error 'sp(#{$n}) : un cran va par pas de 0,5 (sp(3.5) = 14px).';
+    }
+    @return $n * $spacing-unit;
+}
