@@ -67,13 +67,23 @@ describe('« Que récolter maintenant ? »', () => {
         expect(fetch).not.toHaveBeenCalled();
     });
 
-    it('sait annuler quand la pilule voisine est partie aussi', () => {
+    it('remet la pilule à sa place quand sa voisine est partie aussi', () => {
+        dismiss('Radis');
         dismiss('Laitue');
-        dismiss('Brocoli');
         vi.runAllTimers();
         toasts[0].onAction();
 
-        expect(names()).toEqual(['Radis', 'Laitue']);
+        expect(names()).toEqual(['Radis', 'Brocoli']);
+    });
+
+    it.each([[[0, 1]], [[1, 0]]])("garde l'ordre des échéances, voisines rétablies dans l'ordre %j", (undone) => {
+        dismiss('Laitue');
+        vi.runAllTimers();
+        dismiss('Radis');
+        vi.runAllTimers();
+        undone.forEach((index) => toasts[index].onAction());
+
+        expect(names()).toEqual(['Radis', 'Laitue', 'Brocoli']);
     });
 
     it("n'ouvre qu'un toast pour un double appui", () => {

@@ -31,6 +31,8 @@ export default class extends Controller {
             this.pending.clear();
         };
         window.addEventListener('pagehide', this.flush);
+        // L'ordre des échéances écrit par le serveur : « Annuler » y retrouve la place d'une pilule
+        this.order = [...this.element.querySelectorAll('[data-due]')];
     }
 
     disconnect() {
@@ -73,7 +75,6 @@ export default class extends Controller {
      */
     #fadeOut(chip) {
         const list = chip.parentElement;
-        const next = chip.nextElementSibling;
 
         const settle = () => {
             window.clearTimeout(timeout);
@@ -88,8 +89,7 @@ export default class extends Controller {
         };
         const cancel = () => {
             settle();
-            // La voisine a pu être écartée entre-temps : la pilule revient alors en fin de liste
-            if (!chip.isConnected) list.insertBefore(chip, next?.isConnected ? next : null);
+            if (!chip.isConnected) list.insertBefore(chip, this.#nextInPlace(chip));
             this.#syncSection(list);
         };
         // L'opacité de la pilule elle-même : la transition d'un enfant remonte ici et ne conclut rien
@@ -102,6 +102,11 @@ export default class extends Controller {
         chip.classList.add('is-leaving');
 
         return { finish, cancel };
+    }
+
+    /** La première pilule encore affichée parmi celles qui suivaient : sa voisine a pu être écartée aussi. */
+    #nextInPlace(chip) {
+        return this.order.slice(this.order.indexOf(chip) + 1).find((card) => card.isConnected) ?? null;
     }
 
     /** Une section vide se referme : son titre resterait seul au-dessus de rien. */
