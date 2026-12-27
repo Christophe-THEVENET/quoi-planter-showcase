@@ -2,6 +2,7 @@
 
 namespace App\Tests\Controller;
 
+use App\Routing\EntityId;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Routing\RouterInterface;
 
@@ -75,7 +76,7 @@ final class GardenRouteContractTest extends KernelTestCase
     {
         foreach ($this->gardenRoutes() as $name => $route) {
             if (str_contains($route->getPath(), '{id}')) {
-                self::assertSame('\d+', $route->getRequirement('id'), sprintf('« %s » a perdu la contrainte numérique sur {id}.', $name));
+                self::assertSame(EntityId::PATTERN, $route->getRequirement('id'), sprintf('« %s » a perdu la contrainte numérique sur {id}.', $name));
             }
         }
     }
