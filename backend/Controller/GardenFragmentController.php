@@ -2,12 +2,14 @@
 
 namespace App\Controller;
 
+use App\Dto\Garden\GardenChatExchange;
 use App\Dto\Garden\GardenEventResponse;
 use App\Entity\GardenChatMessage;
 use App\Entity\GardenEntry;
 use App\Entity\User;
 use App\Repository\GardenChatMessageRepository;
 use App\Repository\GardenEventRepository;
+use App\Routing\EntityId;
 use App\Service\Garden\GardenEntryAccess;
 use App\Service\Garden\GardenJournal;
 use App\Service\Security\CurrentWebUser;
@@ -71,7 +73,7 @@ final class GardenFragmentController extends AbstractController
      * date de départ, résumé de jalon, frise, stepper) : la carte est ouverte à l'écran, une
      * note peut être en cours de saisie et la réponse du chat affichée.
      */
-    #[Route('/culture/{id}', name: 'garden_fragment_card', methods: ['GET'], requirements: ['id' => '\d+'])]
+    #[Route('/culture/{id}', name: 'garden_fragment_card', methods: ['GET'], requirements: ['id' => EntityId::PATTERN])]
     public function card(int $id): Response
     {
         $now = new \DateTimeImmutable();
@@ -84,7 +86,7 @@ final class GardenFragmentController extends AbstractController
     }
 
     /** LE JOURNAL DES GESTES d'une culture — chargé au dépliage, re-rendu après un ajout. */
-    #[Route('/gestes/{id}', name: 'garden_fragment_events', methods: ['GET'], requirements: ['id' => '\d+'])]
+    #[Route('/gestes/{id}', name: 'garden_fragment_events', methods: ['GET'], requirements: ['id' => EntityId::PATTERN])]
     public function events(int $id, GardenEventRepository $events): Response
     {
         $entry = $this->ownedEntry($id);
@@ -96,25 +98,22 @@ final class GardenFragmentController extends AbstractController
     }
 
     /** L'HISTORIQUE DU CHAT d'une culture — même principe : chargé au dépliage. */
-    #[Route('/echanges/{id}', name: 'garden_fragment_exchanges', methods: ['GET'], requirements: ['id' => '\d+'])]
+    #[Route('/echanges/{id}', name: 'garden_fragment_exchanges', methods: ['GET'], requirements: ['id' => EntityId::PATTERN])]
     public function exchanges(int $id, GardenChatMessageRepository $messages): Response
     {
         $entry = $this->ownedEntry($id);
 
+        // Les mêmes échanges que l'archive de l'API : un seul DTO pour les deux.
         return $this->render('garden/_exchange_list.html.twig', [
             'exchanges' => array_map(
-                static fn (GardenChatMessage $m): array => [
-                    'question' => $m->getQuestion(),
-                    'answer' => $m->getAnswer(),
-                    'askedAt' => $m->getCreatedAt()->format('Y-m-d'),
-                ],
+                static fn (GardenChatMessage $m): GardenChatExchange => GardenChatExchange::fromMessage($m),
                 $messages->findByEntry($entry),
             ),
         ]);
     }
 
     /** LA RANGÉE DE PHOTOS d'une culture — après un ajout ou un retrait. */
-    #[Route('/photos/{id}', name: 'garden_fragment_photos', methods: ['GET'], requirements: ['id' => '\d+'])]
+    #[Route('/photos/{id}', name: 'garden_fragment_photos', methods: ['GET'], requirements: ['id' => EntityId::PATTERN])]
     public function photos(int $id): Response
     {
         $entry = $this->ownedEntry($id);

@@ -108,7 +108,7 @@ final readonly class GardenEntryResponse
          */
         public bool $readOnly = false,
         /**
-         * Photos personnelles du membre sur cette culture (3 au plus).
+         * Photos personnelles du membre sur cette culture (5 au plus).
          *
          * @var list<GardenPhotoResponse>
          */
@@ -213,7 +213,7 @@ final readonly class GardenEntryResponse
     /**
      * Image de card : vignette de la photo de fiche si nous l'hébergeons, sinon l'image
      * telle quelle. Null sans photo — le repli est une AFFAIRE DE RENDU (le sol de la
-     * charte, cf. `.qp-pot-card-bg`), pas une URL que le contrat d'API aurait à inventer.
+     * charte, cf. `.qp-garden-card__photo`), pas une URL que le contrat d'API aurait à inventer.
      */
     private static function cardImage(?string $photoUrl): ?string
     {
