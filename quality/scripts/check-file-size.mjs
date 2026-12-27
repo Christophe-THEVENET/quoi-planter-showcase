@@ -34,8 +34,8 @@
 import { readFileSync, writeFileSync, globSync } from 'node:fs';
 import { join } from 'node:path';
 
-const ROOT = new URL('..', import.meta.url).pathname;
-const BASELINE = join(ROOT, 'scripts/file-size-baseline.json');
+const ROOT = new URL('../..', import.meta.url).pathname;
+const BASELINE = join(ROOT, 'quality/scripts/file-size-baseline.json');
 
 /**
  * Plafond par type de fichier.
@@ -48,15 +48,25 @@ const BASELINE = join(ROOT, 'scripts/file-size-baseline.json');
  * le seuil au-delà duquel, dans CE dépôt, un fichier a toujours fini par être
  * découpé — `GardenController` (1 066), `RecommendationBuilder` (569),
  * `alerts_controller.js` (331 → 80).
+ *
+ * Les documents de suivi ont le leur : sans contrôle, ils regrossissent. `docs/todo.md` ne porte que ce
+ * qui reste à faire (il avait atteint 16 002 lignes) ; ce qui est fini se résume dans `docs/journal/`.
  */
-const LIMITS = { scss: 150, php: 400, js: 400, twig: 400 };
+const LIMITS = { scss: 150, php: 400, js: 400, twig: 400, todo: 300, actions: 150, journal: 400, map: 150 };
 
 const SOURCES = {
     scss: ['backend/assets/styles/**/*.scss'],
-    php: ['backend/src/**/*.php'],
+    php: ['backend/**/*.php', 'tests/**/*.php'],
     js: ['backend/assets/**/*.js'],
     twig: ['backend/templates/**/*.twig'],
+    todo: ['docs/todo.md'],
+    actions: ['docs/actions_prod.md'],
+    journal: ['docs/journal/*.md'],
+    map: ['CLAUDE.md'],
 };
+
+/** L'historique d'avant la règle, repris mot pour mot : jamais recoupé. */
+const FROZEN_JOURNAL = /^docs\/journal\/(2026-\d\d|actions_prod)\.md$/;
 
 /** Les tests JS accompagnent leur sujet ; leur longueur est celle des cas couverts. */
 const IGNORED = /\.test\.js$/;
@@ -66,16 +76,14 @@ const IGNORED = /\.test\.js$/;
  *
  * `app.scss` est le manifeste de cascade : il grandit à chaque fois qu'on découpe un
  * partiel, c'est-à-dire précisément quand on applique la règle. Le compter comme une
- * dette pénaliserait le bon geste. `base/_tokens.scss` est la liste des jetons et
- * `components/_button.scss` un rôle central — leur taille dit qu'ils font leur travail
- * à un seul endroit, ce que le projet leur demande.
+ * dette pénaliserait le bon geste. `base/_tokens.scss` est la liste des jetons : sa
+ * taille dit qu'il fait son travail à un seul endroit, ce que le projet lui demande.
  */
 const STRUCTURAL = new Set([
     'backend/assets/styles/app.scss',
     // Le manifeste du back-office, compilé à part : même rôle qu'`app.scss`.
     'backend/assets/styles/admin.scss',
     'backend/assets/styles/base/_tokens.scss',
-    'backend/assets/styles/components/_button.scss',
 ]);
 
 /**
@@ -97,7 +105,7 @@ const sizes = {};
 for (const [ext, patterns] of Object.entries(SOURCES)) {
     for (const pattern of patterns) {
         for (const file of globSync(pattern, { cwd: ROOT })) {
-            if (IGNORED.test(file) || STRUCTURAL.has(file)) continue;
+            if (IGNORED.test(file) || STRUCTURAL.has(file) || FROZEN_JOURNAL.test(file)) continue;
             // Compté comme `wc -l` : le nombre de sauts de ligne. Sinon un fichier
             // terminé par un saut — c'est-à-dire tous — pèse une ligne de trop.
             const text = readFileSync(join(ROOT, file), 'utf8');

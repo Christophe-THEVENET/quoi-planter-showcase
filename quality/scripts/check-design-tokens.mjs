@@ -30,7 +30,7 @@ import { readFileSync } from 'node:fs';
 import { globSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
-const ROOT = new URL('..', import.meta.url).pathname;
+const ROOT = new URL('../..', import.meta.url).pathname;
 const TOKENS_FILE = 'backend/assets/styles/base/_tokens.scss';
 
 const SOURCES = [
