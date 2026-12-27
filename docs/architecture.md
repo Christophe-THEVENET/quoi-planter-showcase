@@ -131,8 +131,12 @@ feuille de page n'a pas le droit de redéclarer.
 > Une règle qu'on documente quatre fois est une règle qu'il faut faire respecter par la
 > machine, pas décrire une cinquième.
 
-Les trois vérifications sont dans `quality/`. Elles ont chacune attrapé, en production de
-code, un défaut qu'aucune relecture humaine n'avait vu.
+Les vérifications sont dans `quality/` et `stylelint.config.js`. Elles ont chacune attrapé, en
+production de code, un défaut qu'aucune relecture humaine n'avait vu.
+
+**La suite.** Contrôler les valeurs ne suffisait pas : une page pouvait encore retoucher
+l'intérieur d'un composant. Le nommage BEM a rendu l'appartenance d'une classe vérifiable :
+[`architecture-styles.md`](architecture-styles.md).
 
 ---
 

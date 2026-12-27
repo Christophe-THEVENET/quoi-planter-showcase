@@ -11,7 +11,8 @@
 
 <br>
 
-![PHP](https://img.shields.io/badge/PHP_8.3-777BB4?style=flat&logo=PHP&logoColor=white)
+[![CI](https://github.com/Christophe-THEVENET/quoi-planter-showcase/actions/workflows/ci.yml/badge.svg)](https://github.com/Christophe-THEVENET/quoi-planter-showcase/actions/workflows/ci.yml)
+![PHP](https://img.shields.io/badge/PHP_8.4-777BB4?style=flat&logo=PHP&logoColor=white)
 ![Symfony](https://img.shields.io/badge/Symfony_7.4_LTS-000000?style=flat&logo=Symfony&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL_16-4169E1?style=flat&logo=PostgreSQL&logoColor=white)
 ![Redis](https://img.shields.io/badge/Redis_7-DC382D?style=flat&logo=Redis&logoColor=white)
@@ -37,7 +38,7 @@ prochains jours, le calendrier lunaire et les alertes officielles (Vigilance Mé
 restrictions d'eau VigiEau). S'y ajoutent un suivi de potager personnel et une formule
 premium.
 
-**111 espèces, 124 variétés**, fiches rédigées à la main · **1 316 tests, 4 506 assertions**
+**Plus de 110 cultures**, fiches rédigées à la main · **3 348 tests** côté serveur (26 décembre 2026)
 
 ---
 
@@ -84,23 +85,23 @@ quelqu'un, sans filet déterministe, sort du contrat.
 ## Les garde-fous
 
 > Le détail des vérifications : **[`docs/qualite.md`](docs/qualite.md)** ·
-> le workflow réel : **[`quality/ci.yml`](quality/ci.yml)**
+> la CI de l'application : **[`quality/ci.yml`](quality/ci.yml)** · celle de ce dépôt :
+> **[`.github/workflows/ci.yml`](.github/workflows/ci.yml)**
 
 **Des règles écrites en prose dans les commentaires ne tiennent pas. Ce qui tient, c'est ce
 qui casse la CI.**
 
 ```
-branche de travail  →  push  →  GitHub Actions  →  PR vers dev  →  PR vers main
-                                (2 jobs bloquants)                 (28 PR à ce jour)
+dev  →  push  →  GitHub Actions  →  main  →  GitHub Actions  →  make deploie
 ```
 
-Aucun commit direct sur `main` : chaque livraison passe par une pull request depuis `dev`, et
-la CI doit être verte.
+`make deploie` attend que la CI de `main` soit verte, sauvegarde la base, met en ligne, puis
+contrôle le site. Un simple push ne met rien en ligne.
 
 | Job | Ce qu'il vérifie |
 |---|---|
-| **Back** | **PHPUnit** — 1 316 tests · ApiTestCase, WebTestCase, DAMA, Foundry · tous services externes bouchonnés, aucun appel réseau · **PHPStan niveau 6** · **`composer audit`** |
-| **Styles** (~20 s) | **stylelint** — couleurs hors jetons, rayons hors échelle, seuils responsive à la main, espacements impairs · **deux scripts maison** : les `var(--qp-…)` qui ne pointent nulle part *y compris dans les templates Twig*, et le plafond de lignes par fichier |
+| **Back** | **PHPUnit** — tous services externes bouchonnés, aucun appel réseau · **PHPStan niveau 6** · **PSR-12** · la base construite par les migrations correspond au code · **`composer audit`** |
+| **Styles** (~20 s) | **stylelint** — couleurs hors jetons, seuils à la main · **architecture BEM** — aucune feuille ne touche au bloc d'une autre · **jetons** — les `var(--qp-…)` qui ne pointent nulle part, *y compris dans les templates Twig* · **taille** — 150 lignes par feuille, 400 par classe, contrôleur ou gabarit |
 
 Deux tests épinglent le **contrat d'API** : la liste exhaustive des routes du domaine potager
 — **un ajout la fait échouer autant qu'un retrait** — et la présence de chaque route servie
@@ -114,18 +115,41 @@ Un **flux métier complet** — le suivi d'une culture dans « Mon potager » �
 
 ```
 backend/
-  Controller/GardenEntryController.php      Les cultures : lister, ajouter, corriger, retirer
-  Controller/GardenFragmentController.php   Les fragments Twig re-rendus après une écriture
-  Dto/Garden/                               DTO d'entrée et de sortie (jamais d'entité exposée)
-  Entity/GardenEntry.php                    Le modèle du suivi de culture
-  Service/Garden/                           Journal, forfait, écritures, règles de cycle
-  assets/controllers/harvest_controller.js  Le contrôleur Stimulus du rappel de récolte
-  templates/garden/_harvest.html.twig       Le gabarit Twig correspondant
-tests/                                      Tests fonctionnels + le contrat de routes épinglé
-quality/                                    CI, stylelint, les deux scripts de vérification
-devops/                                     L'environnement de développement (extrait)
-docs/                                       Architecture et garde-fous, en détail
+  Controller/          Les cultures (API) et les fragments Twig re-rendus après une écriture
+  Dto/Garden/          DTO d'entrée et de sortie (jamais d'entité exposée)
+  Entity/              GardenEntry, le modèle du suivi de culture
+  Service/Garden/      Journal, forfait, écritures, règles de cycle
+  assets/controllers/  Le contrôleur Stimulus du rappel de récolte, et son test
+  assets/styles/       Le bloc BEM `qp-due`, ses jetons et ses outils Sass
+  templates/garden/    Le gabarit Twig du même bloc
+tests/
+  Controller/          Tests fonctionnels, et le contrat de routes épinglé
+  Service/             Tests unitaires des règles de culture et du forfait
+quality/               La CI de l'application, les scripts de vérification
+devops/                L'environnement de développement (extrait)
+docs/                  Architecture, styles et garde-fous, en détail
 ```
+
+### Où regarder
+
+| Pour voir | Ouvrir |
+|---|---|
+| Un contrôleur sans règle métier | [`GardenEntryController`](backend/Controller/GardenEntryController.php) |
+| Des règles métier isolées, et testées sans base | [`CultureProgress`](backend/Service/Garden/CultureProgress.php), [`CultureProgressTest`](tests/Service/CultureProgressTest.php) |
+| Une règle écrite à un seul endroit | [`GardenAllowance`](backend/Service/Garden/GardenAllowance.php) |
+| Du BEM contrôlé par la machine | [`_due.scss`](backend/assets/styles/components/_due.scss), [`docs/architecture-styles.md`](docs/architecture-styles.md) |
+| Un contrôleur Stimulus testé | [`harvest_controller.js`](backend/assets/controllers/harvest_controller.js), [`son test`](backend/assets/controllers/harvest_controller.test.js) |
+
+La partie front se vérifie ici même :
+
+```
+npm ci
+npm run lint
+npm test
+```
+
+Les tests PHP ont besoin de l'application entière. Je les lance dans une copie du projet réel :
+23 tests, plus PHPStan au niveau 6.
 
 **Deux choses à regarder.** Les **commentaires** expliquent *pourquoi*, pas *quoi*, et
 racontent souvent un défaut réel et sa cause. Les **tests** décrivent une règle métier, pas un
@@ -137,8 +161,8 @@ appel de méthode : `testMovingTheHarvestDateBringsTheReminderBack`.
 
 | | |
 |---|---|
-| **Backend** | PHP 8.3 · Symfony 7.4 LTS · Doctrine / PostgreSQL 16 (88 migrations) · Redis 7 · API Platform (CRUD) · LexikJWT + refresh token · Messenger + Scheduler |
-| **Front web** | Twig · Turbo · Stimulus · Live Components · AssetMapper · Sass (132 partiels → une feuille) · CSP stricte à nonce |
+| **Backend** | PHP 8.4 · Symfony 7.4 LTS · Doctrine / PostgreSQL 16 (124 migrations) · Redis 7 · API Platform (CRUD) · LexikJWT + refresh token · Messenger + Scheduler |
+| **Front web** | Twig · Turbo · Stimulus · Live Components · AssetMapper · Sass en BEM (276 partiels → une feuille) · CSP stricte à nonce |
 | **IA** | Gemini Flash — présentation de texte uniquement (cf. l'invariant plus haut) |
 | **Services** | Open-Meteo auto-hébergé · Vigilance Météo-France · VigiEau · geo.api.gouv.fr · Stripe · Resend · Sentry |
 | **Infra** | Docker · Coolify · VPS Hetzner |
