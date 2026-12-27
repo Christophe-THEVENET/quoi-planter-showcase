@@ -41,8 +41,8 @@ final class GardenHarvestReminderTest extends WebTestCase
         $crawler = $client->request('GET', '/mon-potager');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('.qp-pot-chip', 'Laitue');
-        $button = $crawler->filter('.qp-pot-chip .qp-pot-chip-dismiss');
+        self::assertSelectorTextContains('[data-due]', 'Laitue');
+        $button = $crawler->filter('[data-due] > [data-action="harvest#dismiss"]');
         self::assertCount(1, $button);
         // Le libellé accessible ne doit PAS promettre une récolte : c'est un rappel qu'on tait.
         self::assertSame('Ne plus me rappeler la récolte : Laitue', $button->attr('aria-label'));
@@ -64,11 +64,11 @@ final class GardenHarvestReminderTest extends WebTestCase
 
         $client->request('GET', '/mon-potager');
 
-        self::assertSelectorNotExists('.qp-pot-chip');
+        self::assertSelectorNotExists('[data-due]');
         // Section refermée : son titre ne reste pas seul au-dessus d'une liste vide.
-        self::assertSelectorExists('.qp-pot-harvest[hidden]');
+        self::assertSelectorExists('[data-test="due-now"][hidden]');
         // …et la culture, elle, n'a pas bougé d'un pouce.
-        self::assertSelectorTextContains('.qp-pot-card-name', 'Laitue');
+        self::assertSelectorTextContains('[data-culture-name]', 'Laitue');
         self::assertSame(EntryStatus::Sown, $this->reload($id)->getStatus());
         self::assertNotNull($this->reload($id)->getExpectedHarvestDate());
     }
@@ -97,7 +97,7 @@ final class GardenHarvestReminderTest extends WebTestCase
 
         self::assertNull($this->dismissedAt($id), 'la récolte a changé de date : le rappel doit revenir');
         $client->request('GET', '/mon-potager');
-        self::assertSelectorTextContains('.qp-pot-chip', 'Radis');
+        self::assertSelectorTextContains('[data-due]', 'Radis');
     }
 
     /**
@@ -118,7 +118,7 @@ final class GardenHarvestReminderTest extends WebTestCase
 
         self::assertNotNull($this->dismissedAt($id), 'une note ne déplace aucune récolte');
         $client->request('GET', '/mon-potager');
-        self::assertSelectorNotExists('.qp-pot-chip');
+        self::assertSelectorNotExists('[data-due]');
     }
 
     /**

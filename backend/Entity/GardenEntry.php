@@ -37,10 +37,7 @@ class GardenEntry
     #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
     private ?PlantVariety $variety = null;
 
-    /**
-     * Variété saisie À LA MAIN quand elle n'existe pas dans les fiches :
-     * simple libellé d'affichage, exclusif de `variety` (les deux ne coexistent jamais).
-     */
+    /** Variété saisie À LA MAIN, absente des fiches : simple libellé, jamais avec `variety`. */
     #[ORM\Column(length: 80, nullable: true)]
     private ?string $customVariety = null;
 
@@ -69,36 +66,21 @@ class GardenEntry
     #[ORM\Column(type: 'date_immutable', nullable: true)]
     private ?\DateTimeImmutable $expectedHarvestDate = null;
 
-    /**
-     * Le jour où le membre a ÉCARTÉ le rappel « Que récolter maintenant ? ». Null tant qu'il
-     * ne l'a pas fait (cf. GardenEntryRepository::findHarvestable).
-     *
-     * ⚠️ ÉCARTER N'EST PAS RÉCOLTER : le statut ne bouge pas. On échelonne une récolte, et
-     * clore le cycle au premier pied de salade éteindrait conseil et arrosage d'une culture
-     * qui pousse encore. Le rappel se tait, les jalons se mettent à jour à la fin.
-     */
+    /** Rappel de récolte ÉCARTÉ ce jour-là, null sinon. ⚠️ Écarter n'est pas récolter : le statut ne bouge pas. */
     #[ORM\Column(type: 'date_immutable', nullable: true)]
     private ?\DateTimeImmutable $harvestReminderDismissedAt = null;
 
     /**
-     * FAITS, par opposition aux deux dates ci-dessus qui sont des estimations : le jour où
-     * l'étape a réellement été franchie. Horodatées au clic sur le stepper (valeur par
-     * défaut = aujourd'hui), corrigeables — on récolte le samedi et on ouvre l'appli le
-     * dimanche. Revenir en arrière dans le stepper les efface : l'étape n'a pas eu lieu.
+     * FAITS, par opposition aux dates estimées : le jour où l'étape a réellement été franchie.
+     * Corrigeables — on récolte le samedi et on ouvre l'appli le dimanche.
      *
      * `transplantedAt` couvre l'étape intermédiaire quel que soit son nom (repiquage,
-     * éclaircissage d'un semis en place, forçage de l'endive) : c'est un seul statut.
-     * Une fois connue, elle sert de base au recalcul de la récolte estimée — un cycle
-     * compté depuis le repiquage réel vaut mieux qu'un cycle figé le jour de l'ajout.
+     * éclaircissage, forçage de l'endive). Connue, elle recale la récolte estimée.
      */
     #[ORM\Column(type: 'date_immutable', nullable: true)]
     private ?\DateTimeImmutable $transplantedAt = null;
 
-    /**
-     * QUEL geste a été fait à cette étape — le jardinier seul le sait (cf. IntermediateAction).
-     * Null tant que l'étape n'est pas déclarée. C'est lui, et non la plante, qui décide si la
-     * récolte estimée se recale sur `transplantedAt`.
-     */
+    /** QUEL geste a été fait à cette étape : lui seul, et non la plante, dit si la récolte se recale. */
     #[ORM\Column(length: 20, nullable: true, enumType: IntermediateAction::class)]
     private ?IntermediateAction $intermediateAction = null;
 
@@ -113,10 +95,9 @@ class GardenEntry
     private \DateTimeImmutable $createdAt;
 
     /**
-     * Historique du chat IA de cette culture (archive consultable, PAS mémoire
-     * conversationnelle — cf. GardenChatMessage). `fetch: EXTRA_LAZY` : `count()` est un
-     * `SELECT COUNT`, pas une hydratation de toute la collection. Cascade remove + FK
-     * `onDelete: CASCADE` : les échanges disparaissent avec la culture (RGPD).
+     * Historique du chat IA (archive consultable, PAS mémoire conversationnelle).
+     * `EXTRA_LAZY` : `count()` est un `SELECT COUNT`. Cascade : les échanges disparaissent
+     * avec la culture (RGPD).
      *
      * @var Collection<int, GardenChatMessage>
      */
@@ -124,10 +105,8 @@ class GardenEntry
     private Collection $chatMessages;
 
     /**
-     * Photos prises par le membre sur CETTE culture (3 au plus). Ordre d'ajout.
-     *
-     * `orphanRemoval` + FK `onDelete: CASCADE` : les lignes disparaissent avec la culture.
-     * Les FICHIERS, eux, sont effacés par le contrôleur — l'ORM ne connaît pas le disque.
+     * Photos prises par le membre sur CETTE culture (5 au plus), dans l'ordre d'ajout. Les
+     * lignes partent avec la culture ; les FICHIERS, eux, sont effacés par GardenEntryWriter.
      *
      * @var Collection<int, GardenEntryPhoto>
      */
@@ -136,11 +115,8 @@ class GardenEntry
     private Collection $photos;
 
     /**
-     * Journal des gestes datés de cette culture (arrosé / traité / récolté). `EXTRA_LAZY`
-     * pour la même raison que le chat : la liste du potager n'expose qu'un COMPTE, et il
-     * doit rester un `SELECT COUNT` — hydrater cinq cents lignes par card pour afficher un
-     * nombre à côté du mot « Journal » serait la façon la plus sûre de rendre la page lente.
-     * Le journal lui-même se charge à la demande (cf. GardenJournalController::events).
+     * Journal des gestes datés (arrosé / traité / récolté). `EXTRA_LAZY` comme le chat : la
+     * liste du potager n'affiche qu'un COMPTE, le journal se charge à la demande.
      *
      * @var Collection<int, GardenEvent>
      */

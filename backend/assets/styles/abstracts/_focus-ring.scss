@@ -1,0 +1,14 @@
+// ── L'ANNEAU DE FOCUS CLAVIER ───────────────────────────────────────────────────
+// Un seul dessin pour tout ce qu'on atteint au clavier : 2px, à la feuille de la marque.
+// Seul endroit du site où un `outline-offset` s'écrit (contrôlé par stylelint). Les champs de
+// saisie ont leur propre geste : `field-focus`.
+//
+//     &:focus-visible { @include focus-ring; }
+//     &:focus-visible { @include focus-ring($offset: -2px); }   rangée d'un menu : l'anneau reste DEDANS
+//     &:focus-visible { @include focus-ring($radius: var(--qp-r-xs)); }   texte nu, sans rayon à lui
+//     &:focus-visible { @include focus-ring($ink: var(--qp-accent-lime)); }   sur une surface sombre
+@mixin focus-ring($offset: 2px, $radius: null, $ink: var(--qp-accent-leaf)) {
+    outline: 2px solid $ink;
+    outline-offset: $offset;
+    border-radius: $radius;
+}

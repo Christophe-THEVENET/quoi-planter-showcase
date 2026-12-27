@@ -1,0 +1,7 @@
+// ── UNE LISTE SANS PUCES NI RETRAIT ──
+// Une vraie liste (`<ul>`, `<ol>`) dont le bloc dessine lui-même les éléments. Aucun CSS émis.
+@mixin bare-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}

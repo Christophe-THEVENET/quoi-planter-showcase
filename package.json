@@ -1,0 +1,20 @@
+{
+    "name": "quoi-planter-showcase",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "test": "vitest run",
+        "lint": "npm run lint:css && npm run lint:tokens && npm run lint:style && npm run lint:size",
+        "lint:css": "stylelint \"backend/assets/styles/**/*.scss\"",
+        "lint:tokens": "node quality/scripts/check-design-tokens.mjs",
+        "lint:style": "node quality/scripts/check-style-debt.mjs",
+        "lint:size": "node quality/scripts/check-file-size.mjs"
+    },
+    "devDependencies": {
+        "@hotwired/stimulus": "^3.2.2",
+        "jsdom": "^31.3.0",
+        "postcss-scss": "^4.0.9",
+        "stylelint": "^17.14.1",
+        "vitest": "^5.0.1"
+    }
+}

@@ -1,0 +1,54 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// LES SEUILS RESPONSIVE, et il n'y en a pas d'autres.
+//
+// QUATRE crans — 480 · 768 · 1024 · 1280 — et l'échelle est FERMÉE : deux seuils voisins
+// feraient basculer deux pages à des largeurs différentes.
+//
+// LE MOBILE EST LE CAS NOMINAL : on jardine dehors, sur téléphone, en plein
+// soleil. Les maquettes de référence sont les 390px ; le 1360px desktop est la
+// déclinaison large. Écrire en `up()` (mobile-first) est donc la règle, et
+// `down()` l'exception assumée — une retouche qui ne concerne QUE le petit
+// écran et qu'il serait plus long d'écrire à l'endroit.
+//
+// `down()` retranche 0.02px au seuil : c'est ce qui garantit qu'`up(tablet)` et
+// `down(tablet)` ne se recouvrent JAMAIS, y compris au pixel de bascule. Avant,
+// `720px` existait en `min-width` ET en `max-width`, et à 720px pile les DEUX
+// blocs s'appliquaient.
+//
+// Emploi : `@use '../abstracts' as *;` puis `@include up(tablet) { … }`
+// ─────────────────────────────────────────────────────────────────────────────
+
+@use 'sass:map';
+
+$-breakpoints: (
+    // Fin du téléphone : au-dessus, une grille peut tenir deux colonnes.
+    'phone': 480px,
+    // Tablette — c'est ici que le mobile cesse d'être le cas nominal.
+    'tablet': 768px,
+    // Desktop : la barre d'onglets basse disparaît, le header retrouve sa nav.
+    'desktop': 1024px,
+    // Grand écran : la colonne de droite et les grilles à 8 colonnes.
+    'desktop-lg': 1280px,
+);
+
+@function -seuil($nom) {
+    @if not map.has-key($-breakpoints, $nom) {
+        @error "Seuil inconnu : « #{$nom} ». Seuils disponibles : #{map.keys($-breakpoints)}.";
+    }
+    @return map.get($-breakpoints, $nom);
+}
+
+/// À partir de ce seuil (inclus). Écriture mobile-first, à préférer.
+@mixin up($nom) {
+    @media (min-width: -seuil($nom)) {
+        @content;
+    }
+}
+
+/// En dessous de ce seuil (exclu). Pour les retouches qui ne concernent QUE le
+/// petit écran et qu'il serait plus long d'écrire à l'endroit.
+@mixin down($nom) {
+    @media (max-width: -seuil($nom) - 0.02px) {
+        @content;
+    }
+}

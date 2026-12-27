@@ -31,17 +31,14 @@ final readonly class UpdateGardenEntryRequest
          * les corriger à la main produirait une valeur qui n'est ni le modèle ni un fait.
          *
          * La cohérence de la chaîne (départ ≤ étape ≤ récolte, rien dans le futur) se
-         * vérifie dans le contrôleur : elle dépend de l'état déjà en base.
+         * vérifie dans `CultureProgress` : elle dépend de l'état déjà en base.
          */
         #[Assert\Date(message: 'Date invalide (attendu AAAA-MM-JJ).')]
         public ?string $plantingDate = null,
-
         #[Assert\Date(message: 'Date invalide (attendu AAAA-MM-JJ).')]
         public ?string $transplantedAt = null,
-
         #[Assert\Date(message: 'Date invalide (attendu AAAA-MM-JJ).')]
         public ?string $harvestedAt = null,
-
         #[Assert\Length(max: 2000)]
         public ?string $notes = null,
 

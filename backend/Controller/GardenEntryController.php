@@ -3,10 +3,9 @@
 namespace App\Controller;
 
 use App\Dto\Garden\CreateGardenEntryRequest;
-use App\Dto\Garden\GardenEntryResponse;
 use App\Dto\Garden\UpdateGardenEntryRequest;
 use App\Entity\User;
-use App\Service\Garden\CultureCycle;
+use App\Routing\EntityId;
 use App\Service\Garden\GardenEntryAccess;
 use App\Service\Garden\GardenEntryWriter;
 use App\Service\Garden\GardenJournal;
@@ -14,6 +13,8 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
+use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Serializer\SerializerInterface;
@@ -36,7 +37,6 @@ final class GardenEntryController
         private readonly GardenEntryAccess $access,
         private readonly GardenEntryWriter $writer,
         private readonly GardenJournal $journal,
-        private readonly CultureCycle $cycle,
         private readonly SerializerInterface $serializer,
     ) {
     }
@@ -44,7 +44,8 @@ final class GardenEntryController
     #[Route('', name: 'api_garden_list', methods: ['GET'])]
     public function list(#[CurrentUser] User $user, Request $request): JsonResponse
     {
-        $year = $request->query->has('annee') ? $request->query->getInt('annee') : null;
+        // Bornée : une année plus grande que la colonne ferait échouer la requête au lieu de ne rien trouver.
+        $year = $request->query->has('annee') ? max(0, min(9999, $request->query->getInt('annee'))) : null;
 
         // Les droits de chaque carte — DANS le forfait ou non, plafond de photos atteint ou
         // non — sont assemblés par `GardenJournal`, que la PAGE emploie aussi pour rendre les
@@ -53,16 +54,27 @@ final class GardenEntryController
     }
 
     #[Route('', name: 'api_garden_create', methods: ['POST'])]
-    public function create(#[CurrentUser] User $user, #[MapRequestPayload] CreateGardenEntryRequest $payload): JsonResponse
-    {
+    public function create(
+        #[CurrentUser] User $user,
+        #[MapRequestPayload] CreateGardenEntryRequest $payload,
+        // Injecté à l'ACTION : il ne sert qu'ici.
+        RateLimiterFactoryInterface $gardenCreateLimiter,
+    ): JsonResponse {
+        // La CADENCE avant le STOCK : le plafond de cultures borne combien on en a, pas à
+        // quelle vitesse on en crée.
+        if (!$gardenCreateLimiter->create('user-'.$user->getId())->consume()->isAccepted()) {
+            throw new TooManyRequestsHttpException(message: 'Trop d\'ajouts d\'un coup. Réessayez dans un instant.');
+        }
+
         $this->access->denyIfGardenFull($user);
 
         $entry = $this->writer->create($user, $payload);
 
-        return $this->json(GardenEntryResponse::fromEntity($entry, $this->cycle), Response::HTTP_CREATED);
+        // La carte telle que la liste la rendra, droits compris : le client l'ajoute sans tout relire.
+        return $this->json($this->journal->entryOf($user, $entry), Response::HTTP_CREATED);
     }
 
-    #[Route('/{id}', name: 'api_garden_update', methods: ['PATCH'], requirements: ['id' => '\\d+'])]
+    #[Route('/{id}', name: 'api_garden_update', methods: ['PATCH'], requirements: ['id' => EntityId::PATTERN])]
     public function update(int $id, #[CurrentUser] User $user, #[MapRequestPayload] UpdateGardenEntryRequest $payload): JsonResponse
     {
         $entry = $this->access->owned($id, $user);
@@ -74,7 +86,7 @@ final class GardenEntryController
 
         $this->writer->update($entry, $payload);
 
-        return $this->json(GardenEntryResponse::fromEntity($entry, $this->cycle), Response::HTTP_OK);
+        return $this->json($this->journal->entryOf($user, $entry), Response::HTTP_OK);
     }
 
     /**
@@ -90,7 +102,7 @@ final class GardenEntryController
      * pas piloter la culture, et un membre dont le potager a débordé du forfait doit
      * toujours pouvoir remettre de l'ordre dans ce que son écran lui réclame.
      */
-    #[Route('/{id}/rappel-recolte', name: 'api_garden_harvest_reminder_dismiss', methods: ['DELETE'], requirements: ['id' => '\\d+'])]
+    #[Route('/{id}/rappel-recolte', name: 'api_garden_harvest_reminder_dismiss', methods: ['DELETE'], requirements: ['id' => EntityId::PATTERN])]
     public function dismissHarvestReminder(int $id, #[CurrentUser] User $user): JsonResponse
     {
         $this->writer->dismissHarvestReminder($this->access->owned($id, $user), new \DateTimeImmutable());
@@ -98,7 +110,7 @@ final class GardenEntryController
         return new JsonResponse(null, Response::HTTP_NO_CONTENT);
     }
 
-    #[Route('/{id}', name: 'api_garden_delete', methods: ['DELETE'], requirements: ['id' => '\\d+'])]
+    #[Route('/{id}', name: 'api_garden_delete', methods: ['DELETE'], requirements: ['id' => EntityId::PATTERN])]
     public function delete(int $id, #[CurrentUser] User $user): JsonResponse
     {
         $this->writer->delete($this->access->owned($id, $user));

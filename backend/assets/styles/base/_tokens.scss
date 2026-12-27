@@ -1,0 +1,22 @@
+// ── LES JETONS : la seule feuille où une couleur ou un rayon s'écrit en dur ──────────
+// Extrait : ceux du bloc `qp-due`. Un `var(--qp-…)` qui ne pointe sur rien fait échouer
+// `quality/scripts/check-design-tokens.mjs`.
+:root {
+    /* Surfaces */
+    --qp-surface-inset: #eef1e8;
+
+    /* Encres, de la plus forte à la plus discrète */
+    --qp-ink: #262823;
+    --qp-ink-4: #595f54;
+    --qp-ink-5: #61675b;
+
+    /* Accent de la marque */
+    --qp-accent-leaf: #6d9a2b;
+
+    /* Niveau critique : ce qui retire ou alerte */
+    --qp-level-critical-wash: #f2ebe6;
+    --qp-level-critical-ink: #7a3520;
+
+    /* Rayons */
+    --qp-r-pill: 999px;
+}

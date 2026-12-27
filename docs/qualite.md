@@ -8,12 +8,11 @@
 ## La chaîne, à chaque livraison
 
 ```
-branche de travail  →  push  →  GitHub Actions  →  PR vers dev  →  PR vers main
-                                (2 jobs bloquants)                 (28 PR à ce jour)
+dev  →  push  →  GitHub Actions  →  main  →  GitHub Actions  →  make deploie
 ```
 
-Aucun commit direct sur `main` : chaque livraison passe par une pull request depuis `dev`, et
-la CI doit être verte. **28 pull requests fusionnées** à ce jour.
+La mise en ligne part d'une commande, jamais d'un push : `make deploie` attend que la CI de `main`
+soit verte, sauvegarde la base, déploie, puis contrôle le site.
 
 Le job **Styles** (~20 s) tourne à côté du job **Back** (~2 min) : il tombe le premier quand
 c'est une dérive de style, sans attendre PHPUnit.
@@ -22,11 +21,11 @@ c'est une dérive de style, sans attendre PHPUnit.
 
 ## Le back
 
-### PHPUnit — 1 316 tests, 4 506 assertions, 149 fichiers
+### PHPUnit — 3 348 tests, 287 fichiers (26 décembre 2026)
 
-La répartition dit où va l'effort : **58 fichiers sur les services** (la logique métier) et
-**47 sur les contrôleurs** (le comportement réel des endpoints et des pages), le reste sur les
-entités, commandes, repositories, listeners et extensions Twig.
+L'effort va d'abord aux **services** (la logique métier) et aux **contrôleurs** (le comportement
+réel des endpoints et des pages), le reste aux entités, commandes, repositories, listeners et
+extensions Twig.
 
 | Outil | Rôle |
 |---|---|
@@ -49,10 +48,15 @@ Deux règles de travail, pas négociables :
 
 ### PHPStan niveau 6
 
-Bloquant, avec les extensions Doctrine, Symfony et PHPUnit. Une **baseline de 149 entrées**
+Bloquant, avec les extensions Doctrine, Symfony et PHPUnit. Une **baseline de 138 entrées**
 gèle l'existant — pour l'essentiel des types de colonnes Doctrine et des valeurs d'itérables
 non typées. C'est un **inventaire**, pas une permission : elle se réécrit explicitement, et son
 diff doit se relire, pas se subir.
+
+### PSR-12, et une base qui correspond au code
+
+PHP-CS-Fixer vérifie le style. La base de test se construit par les migrations, comme sur un
+serveur neuf, puis `doctrine:schema:validate` la compare au code.
 
 ### `composer audit`
 
@@ -61,9 +65,9 @@ note de bas de page dans un rapport que personne n'ouvre.
 
 ---
 
-## Le front — trois vérifications écrites pour ce projet
+## Le front — quatre vérifications
 
-### 1. Le design system — [`../quality/stylelint.config.js`](../quality/stylelint.config.js)
+### 1. Le design system — [`../stylelint.config.js`](../stylelint.config.js)
 
 Couleurs hors jetons, rayons hors des cinq crans, seuils responsive écrits à la main,
 espacements impairs, demi-pixels, polices redéclarées dans une feuille de page.
@@ -95,6 +99,18 @@ lignes, douze les 300.**
 Le script distingue deux cas — un fichier neuf trop gros, et un fichier déjà connu **qui
 grandit encore** — et échoue dans les deux. Un grossissement assumé se réinscrit explicitement :
 le geste est délibéré et se relit dans le diff.
+
+### 4. L'architecture BEM — [`../quality/scripts/check-style-debt.mjs`](../quality/scripts/check-style-debt.mjs)
+
+Une feuille ne nomme que les classes de son bloc, aucune durée ni aucun `z-index` ne s'écrit en
+dur, aucun groupe de déclarations ne se répète, et ni le JavaScript ni les tests ne lisent une
+classe de style. Le contrat complet : [`architecture-styles.md`](architecture-styles.md).
+
+### Et les tests JavaScript
+
+Les pages Twig se testent côté serveur. Vitest ne couvre que les contrôleurs Stimulus qui portent
+de la logique : `harvest_controller.test.js` vérifie qu'un rappel écarté peut revenir, que rien ne
+part au serveur avant, et que fermer la page n'oublie rien.
 
 ---
 

@@ -92,6 +92,12 @@ export default {
             '/^(padding|margin|gap|row-gap|column-gap|inset)/': ['/(^|[^0-9.])(?!1px)\\d*[13579]px/'],
         },
 
+        // L'anneau de focus clavier a un seul dessin, `focus-ring` (abstracts/_focus-ring.scss).
+        // `outline-offset` ne s'écrit que là : l'interdire ailleurs suffit à y ramener un anneau écrit à la main.
+        'property-disallowed-list': [['outline-offset'], {
+            message: 'Anneau de focus à la main : utiliser @include focus-ring (abstracts/_focus-ring.scss).',
+        }],
+
         // ── Hygiène ─────────────────────────────────────────────────────────
         // `!important` est un aveu de cascade mal ordonnée. `app.scss` EST le
         // manifeste de cascade : c'est là qu'on règle un problème d'ordre.
@@ -163,53 +169,15 @@ export default {
             // scinder un fichier ne doit pas être un moyen de faire voyager sa dette
             // sans que rien ne le dise.
             files: [
-                'backend/assets/styles/components/_auth-form-google-fields.scss',
-                'backend/assets/styles/components/_auth-form-google.scss',
-                'backend/assets/styles/components/_auth-form.scss',
-                'backend/assets/styles/components/_back-pill.scss',
-                'backend/assets/styles/components/_button.scss',
+                'backend/assets/styles/components/_back.scss',
+                'backend/assets/styles/components/_btn.scss',
                 'backend/assets/styles/components/_calendar.scss',
                 'backend/assets/styles/components/_chip.scss',
                 'backend/assets/styles/components/_city-picker.scss',
-                'backend/assets/styles/components/_context-block.scss',
-                'backend/assets/styles/components/_context-pills.scss',
-                'backend/assets/styles/components/_context-weather.scss',
-                'backend/assets/styles/components/_controls-choice.scss',
-                'backend/assets/styles/components/_controls-progress.scss',
-                'backend/assets/styles/components/_controls-switch.scss',
-                'backend/assets/styles/components/_controls.scss',
                 'backend/assets/styles/components/_datepicker.scss',
-                'backend/assets/styles/components/_garden-button.scss',
-                'backend/assets/styles/components/_moon-badge.scss',
-                'backend/assets/styles/components/_photo-card-thumb.scss',
-                'backend/assets/styles/components/_photo-card.scss',
-                'backend/assets/styles/components/_reco-card-actions.scss',
-                'backend/assets/styles/components/_reco-card-body.scss',
-                'backend/assets/styles/components/_reco-card.scss',
-                'backend/assets/styles/components/_reco-overlay.scss',
-                'backend/assets/styles/components/_reco-sections.scss',
-                'backend/assets/styles/components/_split-page-panel-facts.scss',
-                'backend/assets/styles/components/_split-page-panel.scss',
-                'backend/assets/styles/components/_split-page.scss',
-                'backend/assets/styles/components/_states.scss',
                 'backend/assets/styles/layout/_footer.scss',
                 'backend/assets/styles/layout/_header.scss',
                 'backend/assets/styles/layout/_mobile-nav.scss',
-                'backend/assets/styles/pages/_catalog-range-legend.scss',
-                'backend/assets/styles/pages/_catalog-range.scss',
-                'backend/assets/styles/pages/_catalog.scss',
-                'backend/assets/styles/pages/_error.scss',
-                'backend/assets/styles/pages/_garden-card-milestone.scss',
-                'backend/assets/styles/pages/_garden-card-states.scss',
-                'backend/assets/styles/pages/_garden-card-title.scss',
-                'backend/assets/styles/pages/_garden-card.scss',
-                'backend/assets/styles/pages/_garden-chat.scss',
-                'backend/assets/styles/pages/_garden-journal.scss',
-                'backend/assets/styles/pages/_garden.scss',
-                'backend/assets/styles/pages/_home-signature.scss',
-                'backend/assets/styles/pages/_home.scss',
-                'backend/assets/styles/pages/_onboarding-city.scss',
-                'backend/assets/styles/pages/_premium.scss',
                 'backend/assets/styles/pages/_results.scss',
             ],
             rules: {
@@ -229,6 +197,12 @@ export default {
             // Le seul fichier qui a le droit d'écrire un seuil.
             files: ['backend/assets/styles/abstracts/_breakpoints.scss'],
             rules: { 'media-feature-name-disallowed-list': null },
+        },
+        {
+            // Le seul fichier qui a le droit de dessiner l'anneau de focus.
+            files: ['backend/assets/styles/abstracts/_focus-ring.scss'],
+            // Son rayon est un paramètre : c'est à l'appel que la feuille donne un cran.
+            rules: { 'property-disallowed-list': null, 'declaration-property-value-allowed-list': null },
         },
         {
             // `prefers-reduced-motion` coupe les animations : c'est justement le

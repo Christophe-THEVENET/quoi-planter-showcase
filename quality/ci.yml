@@ -1,16 +1,28 @@
 # CI bloquante.
 # Back (PHPUnit) doit être vert avant merge. Front Twig (Stimulus/Turbo) servi par Symfony,
 # pas de build séparé (SPA React retiré).
-# Coolify déploie ensuite sur push `main` (webhook configuré côté dashboard VPS).
+# Mise en ligne : `make deploie` depuis le PC, qui attend que cette CI soit verte sur `main`.
 # Tous les services externes (Gemini, Open-Meteo, Vigilance, VigiEau, Stripe)
 # sont mockés dans les tests : aucun appel réseau réel ici.
+#
+# Extrait : les jobs de l'app mobile et des réglages de production ne sont pas repris ici.
 name: CI
 
+# Une modification de la seule documentation ne lance rien ; `make deploie` lance alors la CI à la main.
 on:
   push:
     branches: [main, dev]
+    paths-ignore: ['docs/**', '**.md']
   pull_request:
     branches: [main, dev]
+    paths-ignore: ['docs/**', '**.md']
+  workflow_dispatch:
+
+# La CI lit le dépôt et n'écrit nulle part : sans ce bloc, son jeton hériterait des droits par défaut.
+# Chaque action est figée sur un commit : une étiquette comme `v7` se déplace, et le code derrière elle
+# s'exécute ici avec ce jeton. Pour monter de version : le commit de la nouvelle, et son numéro à côté.
+permissions:
+  contents: read
 
 # Une seule exécution par ref : un nouveau push annule la précédente.
 concurrency:
@@ -26,15 +38,19 @@ jobs:
     name: Styles — design system
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
           cache: npm
 
       - name: Install dependencies
         run: npm ci
+
+      # Des outils, rien qui parte chez les visiteurs : seul un avis critique arrête la CI.
+      - name: Avis de sécurité des outils
+        run: npm audit --audit-level=critical
 
       # Couleurs, rayons, polices, seuils, espacements, doublons de sélecteur.
       - name: stylelint
@@ -44,6 +60,12 @@ jobs:
       # que stylelint ne lit pas. Le navigateur affiche alors le repli sans rien dire.
       - name: Jetons référencés
         run: npm run lint:tokens
+
+      # Le contrat d'architecture des styles : nommage BEM, aucun bloc qui en vise un autre, rien en dur,
+      # aucune répétition, aucune classe lue par le JS ou par un test. La dette relevée à sa mise en place
+      # est un cliquet : elle ne peut que baisser.
+      - name: Architecture des styles
+        run: npm run lint:style
 
       # Le plafond de lignes par type de fichier. La règle « ~150 lignes max » est
       # écrite depuis le début et a été appliquée quatre fois ; rien ne la vérifiait,
@@ -98,12 +120,12 @@ jobs:
       JWT_PASSPHRASE: "ci-not-a-secret"
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup PHP
-        uses: shivammathur/setup-php@v2
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
-          php-version: '8.3'
+          php-version: '8.4'
           extensions: ctype, iconv, intl, pdo_pgsql, pgsql, redis, zip, gd, mbstring, bcmath, sockets
           coverage: none
           tools: composer:v2
@@ -124,7 +146,7 @@ jobs:
         run: composer validate --strict
 
       - name: Cache Composer
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.composer/cache
           key: composer-${{ hashFiles('backend/composer.lock') }}
@@ -132,6 +154,10 @@ jobs:
 
       - name: Install dependencies
         run: composer install --no-scripts --prefer-dist --no-interaction --no-progress
+
+      # Le même contrôle que `make lint-php`. Placé tôt : il échoue en quelques secondes.
+      - name: Style du code (PSR-12)
+        run: vendor/bin/php-cs-fixer check --diff
 
       # Le runtime Symfony lit toujours `.env` au boot ; ce fichier est gitignoré
       # (jamais commité). En CI on le crée vide : les vraies valeurs viennent du
@@ -143,8 +169,14 @@ jobs:
       # `importmap:install` : sans lui, les assets vendor (stimulus/turbo) manquent
       # et tout rendu de template Twig (fiches plantes) échoue. On l'exécute donc
       # explicitement, après le .env (la commande boote le kernel Symfony).
+      # Trois essais : le CDN expire parfois, une passe rouge sans rapport avec le code.
       - name: Install importmap vendor assets
-        run: php bin/console importmap:install
+        run: |
+          for attempt in 1 2 3; do
+            php bin/console importmap:install && exit 0
+            sleep 10
+          done
+          exit 1
 
       # `base.html.twig` sert la feuille via `asset('styles/app.scss')` : le résolveur
       # de sass-bundle attend la sortie compilée dans `var/sass/` (gitignoré, donc
@@ -166,6 +198,11 @@ jobs:
             php bin/console doctrine:migrations:migrate --env=test --no-interaction --allow-no-migration
           fi
 
+      # Le code et les migrations doivent décrire la même base : sinon, un serveur neuf différerait de
+      # la production.
+      - name: Schéma conforme aux migrations
+        run: php bin/console doctrine:schema:validate --env=test
+
       - name: Run PHPUnit
         run: php bin/phpunit
 
@@ -179,6 +216,11 @@ jobs:
       - name: Warm up the test container
         run: php bin/console cache:warmup --env=test
 
+      # Le conteneur de PRODUCTION, vérifié type par type : la suite tourne en `test` et ne voit pas une
+      # variable d'environnement absente, ni un service mal typé qui n'existe qu'en production.
+      - name: Lint du conteneur de prod
+        run: php bin/console lint:container --env=prod
+
       - name: PHPStan
         run: vendor/bin/phpstan analyse --no-progress
 
@@ -187,3 +229,7 @@ jobs:
       # contraintes déjà déclarées : personne ne les avait vus parce que rien ne regardait.
       - name: Avis de sécurité des dépendances
         run: composer audit
+
+      # Le JavaScript servi aux visiteurs vient d'importmap.php, que Composer ne voit pas.
+      - name: Avis de sécurité du JavaScript servi
+        run: php bin/console importmap:audit

@@ -1,0 +1,10 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// LES OUTILS, CHARGÉS D'UN SEUL GESTE : `@use '../abstracts' as *;`. Aucun CSS émis.
+// Extrait : le projet en compte une trentaine, ne restent ici que ceux du bloc montré.
+// ─────────────────────────────────────────────────────────────────────────────
+
+@forward 'bare-list';
+@forward 'breakpoints';
+@forward 'focus-ring';
+@forward 'motion';
+@forward 'spacing';

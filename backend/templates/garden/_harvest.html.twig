@@ -12,15 +12,20 @@
  # premier pied éteindrait le conseil du jour et l'arrosage d'une culture qui pousse encore.
  # Les jalons se mettent à jour à la fin, depuis la carte.
  #
+ # Les classes ne servent qu'au style : le contrôleur Stimulus et les tests visent `data-due`.
+ #
  # Reçoit : `entries` (list<GardenEntryResponse>).
  #}
 {% import 'garden/_ico.html.twig' as ico %}
 {% for entry in entries %}
-    <li class="qp-pot-chip">
-        <span class="qp-pot-chip-label">{{ entry.plantName }}
-            {%- if entry.expectedHarvestDate %}<span class="qp-pot-chip-date">→ {{ entry.expectedHarvestDate|human_date }}</span>{% endif -%}
+    <li class="qp-due__row" data-due>
+        <span class="qp-due__text">
+            <span class="qp-due__name" data-due-name>{{ entry.plantName }}</span>
+            {% if entry.expectedHarvestDate %}
+                <time class="qp-due__date" datetime="{{ entry.expectedHarvestDate }}">→ {{ entry.expectedHarvestDate|human_date }}</time>
+            {% endif %}
         </span>
-        <button type="button" class="qp-pot-chip-dismiss"
+        <button type="button" class="qp-due__dismiss"
                 data-entry-id="{{ entry.id }}"
                 data-plant-name="{{ entry.plantName }}"
                 data-action="harvest#dismiss"
